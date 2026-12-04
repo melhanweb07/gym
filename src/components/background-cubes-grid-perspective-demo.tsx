@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowDownRight, ArrowUpRight, Dumbbell, Sparkles } from "lucide-react";
 import { gym } from "@/config/gym";
@@ -16,6 +16,15 @@ const highlights = [
 
 export default function BackgroundCubesGridPerspectiveDemo() {
   const reduceMotion = useReducedMotion();
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mobileViewport = window.matchMedia("(max-width: 700px)");
+    const updateViewport = () => setIsMobile(mobileViewport.matches);
+    updateViewport();
+    mobileViewport.addEventListener("change", updateViewport);
+    return () => mobileViewport.removeEventListener("change", updateViewport);
+  }, []);
 
   return (
     <section className="hero" id="home" aria-labelledby="hero-heading">
@@ -23,13 +32,13 @@ export default function BackgroundCubesGridPerspectiveDemo() {
         <BackgroundCubesGrid
           variant="perspective"
           className="hero__canvas"
-          gridSize={38}
+          gridSize={isMobile ? 24 : 38}
           baseColor="#191b19"
           waveColor="#759d34"
           backgroundColor="#080908"
           glow={0.12}
           amplitude={0.22}
-          idleRipples={false}
+          idleRipples={isMobile}
         />
       </Suspense>
       <div className="hero__shade" aria-hidden="true" />

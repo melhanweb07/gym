@@ -937,9 +937,12 @@ function PerspectiveCubes({
       scene.update(0);
 
       if (!reduceMotion) {
+        const frameInterval = window.matchMedia("(max-width: 700px)").matches ? 1000 / 30 : 1000 / 60;
         const animate = (now: number) => {
-          scene.update(Math.min((now - lastFrame) / 1000, 0.1));
-          lastFrame = now;
+          if (now - lastFrame >= frameInterval) {
+            scene.update(Math.min((now - lastFrame) / 1000, 0.1));
+            lastFrame = now;
+          }
           frameId = requestAnimationFrame(animate);
         };
         frameId = requestAnimationFrame(animate);

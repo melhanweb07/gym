@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Clock3,
   Dumbbell,
+  Mail,
   MapPin,
   Menu,
   Phone,
@@ -29,6 +30,8 @@ import {
   useInView,
   useMotionValue,
   useReducedMotion,
+  useScroll,
+  useSpring,
   useTransform,
 } from "motion/react";
 import BackgroundCubesGridPerspectiveDemo from "@/components/background-cubes-grid-perspective-demo";
@@ -145,6 +148,7 @@ function GymHome() {
 
   return (
     <>
+      <ScrollProgress />
       <SiteNavigation />
       <main>
         <BackgroundCubesGridPerspectiveDemo />
@@ -188,10 +192,29 @@ function GymHome() {
   );
 }
 
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const reduceMotion = useReducedMotion();
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="scroll-progress"
+      style={{ scaleX: reduceMotion ? scrollYProgress : progress }}
+    />
+  );
+}
+
 function SiteNavigation() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -218,6 +241,44 @@ function SiteNavigation() {
       observer.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const desktopViewport = window.matchMedia("(min-width: 921px)");
+    const closeOnDesktop = () => {
+      if (desktopViewport.matches) setMenuOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    drawerRef.current?.querySelector<HTMLElement>("button, a[href]")?.focus();
+
+    const keepFocusInDrawer = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !drawerRef.current) return;
+
+      const focusable = [...drawerRef.current.querySelectorAll<HTMLElement>("button, a[href]")];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", keepFocusInDrawer);
+    desktopViewport.addEventListener("change", closeOnDesktop);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", keepFocusInDrawer);
+      desktopViewport.removeEventListener("change", closeOnDesktop);
+    };
+  }, [menuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -259,27 +320,55 @@ function SiteNavigation() {
       </div>
       <AnimatePresence>
         {menuOpen && (
-          <motion.nav
-            id="mobile-navigation"
-            className="mobile-nav"
-            aria-label="Mobile navigation"
-            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
+          <motion.div
+            className="mobile-nav-scrim"
+            role="presentation"
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeMenu();
+            }}
           >
-            {navigation.map((item, index) => (
-              <a
-                className={active === item.id ? "is-active" : ""}
-                href={`#${item.id}`}
-                key={item.id}
-                onClick={closeMenu}
-              >
-                <span>0{index + 1}</span>{item.label}<ArrowUpRight size={14} />
-              </a>
-            ))}
-            <a className="mobile-nav__join" href="#contact" onClick={closeMenu}>JOIN THE CLUB <ArrowUpRight size={16} /></a>
-          </motion.nav>
+            <motion.aside
+              ref={drawerRef}
+              id="mobile-navigation"
+              className="mobile-nav"
+              aria-label="Mobile navigation"
+              aria-modal="true"
+              role="dialog"
+              initial={reduceMotion ? false : { x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={reduceMotion ? { duration: 0.01 } : { type: "spring", damping: 30, stiffness: 300 }}
+            >
+              <div className="mobile-nav__head">
+                <a className="brand" href="#home" onClick={closeMenu} aria-label={`${gym.name} home`}>
+                  <span className="brand__mark"><Dumbbell size={19} /></span>
+                  <span className="brand__wordmark"><strong>{gym.name}</strong><small>{gym.descriptor}</small></span>
+                </a>
+                <button className="mobile-nav__close" onClick={closeMenu} type="button" aria-label="Close navigation">
+                  <X size={20} />
+                </button>
+              </div>
+              <span className="mobile-nav__label">EXPLORE THE CLUB</span>
+              <nav aria-label="Mobile navigation links">
+                {navigation.map((item, index) => (
+                  <a
+                    aria-current={active === item.id ? "page" : undefined}
+                    className={active === item.id ? "is-active" : ""}
+                    href={`#${item.id}`}
+                    key={item.id}
+                    onClick={closeMenu}
+                  >
+                    <span>0{index + 1}</span>{item.label}<ArrowUpRight size={14} />
+                  </a>
+                ))}
+              </nav>
+              <a className="mobile-nav__join" href="#contact" onClick={closeMenu}>JOIN THE CLUB <ArrowUpRight size={16} /></a>
+              <div className="mobile-nav__foot"><span className="eyebrow__dot" />{gym.openHours}</div>
+            </motion.aside>
+          </motion.div>
         )}
       </AnimatePresence>
     </header>
@@ -299,15 +388,23 @@ function SectionTitle({
   side?: ReactNode;
   light?: boolean;
 }) {
+  const reduceMotion = useReducedMotion();
+
   return (
-    <div className={`section-title ${light ? "section-title--light" : ""}`}>
+    <motion.div
+      className={`section-title ${light ? "section-title--light" : ""}`}
+      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08, margin: "0px 0px -5% 0px" }}
+      transition={{ duration: 0.55, ease: [0.2, 0.7, 0.25, 1] }}
+    >
       <div>
         <span className="section-kicker"><span />{kicker}</span>
         <h2>{title}</h2>
         {copy && <p>{copy}</p>}
       </div>
       {side}
-    </div>
+    </motion.div>
   );
 }
 
@@ -318,7 +415,7 @@ function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; 
       className={className}
       initial={reduceMotion ? false : { opacity: 0, y: 22 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
+      viewport={{ once: true, amount: 0.08, margin: "0px 0px -5% 0px" }}
       transition={{ duration: 0.65, delay, ease: [0.2, 0.7, 0.25, 1] }}
     >
       {children}
@@ -327,6 +424,7 @@ function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; 
 }
 
 function AboutSection() {
+  const reduceMotion = useReducedMotion();
   const features = [
     { icon: <Dumbbell size={19} />, title: "Serious equipment", copy: "Thoughtfully chosen strength and conditioning kit, ready for the work you came to do." },
     { icon: <UsersRound size={19} />, title: "Coaching that cares", copy: "Expert coaches who meet you where you are and keep your next step clear." },
@@ -356,7 +454,7 @@ function AboutSection() {
             <span className="about-story__number">EST. 2014 · BROOKLYN</span>
             <h3>Progress is personal.<br /><span>We make it possible.</span></h3>
             <p>
-              FORGE is a place to begin again, push further, and feel at home in the process. Our
+              {gym.name} is a place to begin again, push further, and feel at home in the process. Our
               coaches bring real expertise; our community brings the energy. You bring yourself.
             </p>
             <div className="about-story__quote">
@@ -365,10 +463,17 @@ function AboutSection() {
             </div>
             <div className="about-values">
               {features.map((feature) => (
-                <div className="about-value" key={feature.title}>
+                <motion.div
+                  className="about-value"
+                  key={feature.title}
+                  initial={reduceMotion ? false : { opacity: 0, x: -14 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: reduceMotion ? 0 : features.indexOf(feature) * 0.08 }}
+                >
                   <span className="about-value__icon">{feature.icon}</span>
                   <div><h4>{feature.title}</h4><p>{feature.copy}</p></div>
-                </div>
+                </motion.div>
               ))}
             </div>
             <a className="text-link" href="#programs">FIND YOUR TRAINING STYLE <ArrowUpRight size={16} /></a>
@@ -393,15 +498,20 @@ function AboutSection() {
 
 function AnimatedStat({ value, suffix, label }: { value: number; suffix: string; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const visible = useInView(ref, { once: true, amount: 0.7 });
+  const visible = useInView(ref, { once: true, amount: 0.2 });
   const count = useMotionValue(0);
   const formatted = useTransform(count, (current) => Math.round(current).toLocaleString());
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!visible) return;
+    if (reduceMotion) {
+      count.set(value);
+      return;
+    }
     const controls = animate(count, value, { duration: 1.65, ease: "easeOut" });
     return () => controls.stop();
-  }, [count, value, visible]);
+  }, [count, reduceMotion, value, visible]);
 
   return (
     <div className="stat" ref={ref}>
@@ -447,6 +557,7 @@ const programFilters = [
 
 function ProgramsSection({ onOpen }: { onOpen: (program: Program) => void }) {
   const [filter, setFilter] = useState("All programs");
+  const reduceMotion = useReducedMotion();
   const filtered = useMemo(
     () => filter === "All programs" ? programs : programs.filter((program) => program.category === filter),
     [filter],
@@ -481,9 +592,11 @@ function ProgramsSection({ onOpen }: { onOpen: (program: Program) => void }) {
                 className="program-card"
                 key={program.name}
                 layout
-                initial={{ opacity: 0, y: 18 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
                 transition={{ duration: 0.25, delay: index * 0.025 }}
               >
                 <button className="program-card__image" onClick={() => onOpen(program)} type="button" aria-label={`View ${program.name} program`}>
@@ -500,7 +613,7 @@ function ProgramsSection({ onOpen }: { onOpen: (program: Program) => void }) {
               </motion.article>
             ))}
           </AnimatePresence>
-        </motion.div>
+    </motion.div>
         <p className="demo-note">{demoNote}</p>
       </div>
     </section>
@@ -631,8 +744,8 @@ function FitnessToolsSection() {
           copy="Use these simple tools to get a general starting point for your next conversation with a coach."
         />
         <div className="tools-grid">
-          <BmiCalculator />
-          <CalorieCalculator />
+          <Reveal><BmiCalculator /></Reveal>
+          <Reveal delay={0.1}><CalorieCalculator /></Reveal>
         </div>
         <p className="health-note"><ShieldCheck size={15} />General screening estimates only—not a diagnosis or personalized medical or nutrition advice.</p>
       </div>
@@ -749,6 +862,7 @@ function CalorieCalculator() {
 
 function GallerySection({ onOpen }: { onOpen: (story: (typeof gallery)[number]) => void }) {
   const [selected, setSelected] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   return (
     <section className="section gallery-section" id="gallery">
@@ -771,16 +885,20 @@ function GallerySection({ onOpen }: { onOpen: (story: (typeof gallery)[number]) 
           </Reveal>
           <div className="gallery-side">
             {gallery.map((item, index) => (
-              <button
+              <motion.button
                 className={`gallery-story ${selected === index ? "gallery-story--active" : ""}`}
                 key={item.title}
                 onClick={() => setSelected(index)}
                 type="button"
+                initial={reduceMotion ? false : { opacity: 0, x: 14 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.4, delay: reduceMotion ? 0 : index * 0.06 }}
               >
                 <span className="gallery-story__thumb"><img src={item.image} alt="" loading="lazy" /></span>
                 <span className="gallery-story__text"><small>0{index + 1} / {item.tag}</small><strong>{item.title}</strong><span>{item.description}</span></span>
                 <ArrowUpRight size={17} />
-              </button>
+              </motion.button>
             ))}
             <p className="demo-note">Sample gallery content for layout preview. Replace with consented club photography and verified member stories.</p>
           </div>
@@ -870,10 +988,10 @@ function ContactSection({
       submittedAt: new Date().toISOString(),
     };
     try {
-      const saved = window.localStorage.getItem("forge-demo-enquiries");
+      const saved = window.localStorage.getItem("scoot-fitness-demo-enquiries");
       const previous: BookingRecord[] = saved ? JSON.parse(saved) as BookingRecord[] : [];
       if (!Array.isArray(previous)) throw new Error("Stored enquiries are not in the expected format.");
-      window.localStorage.setItem("forge-demo-enquiries", JSON.stringify([...previous, record]));
+      window.localStorage.setItem("scoot-fitness-demo-enquiries", JSON.stringify([...previous, record]));
       setStatus({ type: "success", message: "Your enquiry is saved on this device. A club team would follow up in a live deployment." });
       form.reset();
       setSelection(emptySelection);
@@ -892,10 +1010,11 @@ function ContactSection({
             <h2>Show up for<br /><span>yourself.</span></h2>
             <p>Tell us what you are looking for. We will help you find the right place to start.</p>
             <div className="contact-details">
-              <a href={`tel:${gym.phone.replace(/[^\d+]/g, "")}`}><span><Phone size={17} /></span><div><small>GIVE US A CALL</small><strong>{gym.phone}</strong></div><ArrowUpRight size={16} /></a>
+              {gym.phone && <a href={`tel:${gym.phone.replace(/[^\d+]/g, "")}`}><span><Phone size={17} /></span><div><small>GIVE US A CALL</small><strong>{gym.phone}</strong></div><ArrowUpRight size={16} /></a>}
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gym.location)}`} target="_blank" rel="noreferrer"><span><MapPin size={17} /></span><div><small>COME SAY HELLO</small><strong>{gym.location}</strong></div><ArrowUpRight size={16} /></a>
+              {gym.email && <a href={`mailto:${gym.email}`}><span><Mail size={17} /></span><div><small>EMAIL THE CLUB</small><strong>{gym.email}</strong></div><ArrowUpRight size={16} /></a>}
             </div>
-            <div className="contact-social"><span>FOLLOW THE CLUB</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram"><Camera size={17} /></a><span>@forge.athletic</span></div>
+            <div className="contact-social"><span>FOLLOW THE CLUB</span><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram"><Camera size={17} /></a><span>@scootfitness</span></div>
           </Reveal>
           <Reveal className="booking-card" delay={0.12}>
             <div className="booking-card__head"><span>YOUR NEXT MOVE</span><span><span className="eyebrow__dot" /> NO PRESSURE</span></div>

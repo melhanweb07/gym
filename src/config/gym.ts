@@ -1,9 +1,9 @@
 export const gym = {
-  name: "FORGE",
+  name: "SCOOT FITNESS",
   descriptor: "ATHLETIC CLUB",
-  location: "Brooklyn, New York",
-  phone: "+1 (718) 555-0148",
-  email: "hello@forgeathletic.example",
+  location: "182, Bharathiyar St, Arcot, Tamil Nadu 632503",
+  phone: "",
+  email: "",
   openHours: "Open daily · 5:00 AM – 11:00 PM",
   stats: [
     { value: 2400, suffix: "+", label: "Active members" },
