@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, ty
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import {
   Activity,
-  ArrowDown,
   ArrowDownRight,
   ArrowUpRight,
   Award,
@@ -31,7 +30,6 @@ import {
   useMotionValue,
   useReducedMotion,
   useScroll,
-  useSpring,
   useTransform,
 } from "motion/react";
 import BackgroundCubesGridPerspectiveDemo from "@/components/background-cubes-grid-perspective-demo";
@@ -41,6 +39,7 @@ import { gym } from "@/config/gym";
 import {
   demoNote,
   gallery,
+  personalTrainingRates,
   plans,
   programs,
   timetable,
@@ -78,6 +77,8 @@ type ModalContent = {
 };
 
 const emptySelection: BookingSelection = { program: "", plan: "", trainer: "" };
+const formatPrice = (amount: number) =>
+  new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(amount);
 
 function App() {
   return (
@@ -114,10 +115,10 @@ function GymHome() {
   const openPlan = (plan: Plan) => {
     setModal({
       title: plan.name,
-      eyebrow: `${plan.duration} membership`,
+      eyebrow: `${plan.duration} package`,
       body: plan.description,
-      bullets: plan.features,
-      actionLabel: "ASK ABOUT THIS PLAN",
+      bullets: [`Package price: ₹${formatPrice(plan.price)}`, `Package: ${plan.duration}`],
+      actionLabel: "ENQUIRE WITH SCOOT FITNESS",
       onAction: () => goToBooking({ plan: plan.name }),
     });
   };
@@ -155,7 +156,7 @@ function GymHome() {
         <AboutSection />
         <StatisticsSection />
         <ProgramsSection onOpen={openProgram} />
-        <MembershipSection onOpen={openPlan} onCompare={() => document.getElementById("comparison")?.scrollIntoView({ behavior: "smooth" })} />
+        <MembershipSection onOpen={openPlan} onCompare={() => document.getElementById("personal-training-rates")?.scrollIntoView({ behavior: "smooth" })} />
         <TrainersSection onOpen={openTrainer} />
         <FitnessToolsSection />
         <GallerySection onOpen={openStory} />
@@ -194,18 +195,12 @@ function GymHome() {
 
 function ScrollProgress() {
   const { scrollYProgress } = useScroll();
-  const reduceMotion = useReducedMotion();
-  const progress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 28,
-    restDelta: 0.001,
-  });
 
   return (
     <motion.div
       aria-hidden="true"
       className="scroll-progress"
-      style={{ scaleX: reduceMotion ? scrollYProgress : progress }}
+      style={{ scaleX: scrollYProgress }}
     />
   );
 }
@@ -627,79 +622,65 @@ function MembershipSection({
   onOpen: (plan: Plan) => void;
   onCompare: () => void;
 }) {
-  const [paidUpfront, setPaidUpfront] = useState(true);
-
   return (
     <section className="section membership-section" id="membership">
       <div className="container">
         <SectionTitle
           kicker="INVEST IN YOURSELF"
-          title={<>Membership that <span className="text-lime">moves you.</span></>}
-          copy="Straightforward options, a seriously good club, and no pressure to be anyone but you."
-          side={
-            <div className="billing-switch" aria-label="Membership price display">
-              <button aria-pressed={!paidUpfront} onClick={() => setPaidUpfront(false)} type="button">Monthly</button>
-              <button aria-pressed={paidUpfront} onClick={() => setPaidUpfront(true)} type="button">Pay in full <span>SAVE 10%</span></button>
-            </div>
-          }
+          title={<>Membership packages <span className="text-lime"> & pricing.</span></>}
+          copy="Choose the membership period that works for you. Prices below are the packages provided by SCOOT FITNESS."
         />
         <div className="plan-grid">
-          {plans.map((plan, index) => {
-            const total = plan.monthlyPrice * plan.months;
-            const price = paidUpfront
-              ? (plan.months > 1 ? Math.round(total * 0.9) : total)
-              : plan.monthlyPrice;
-            return (
-              <Reveal className={`plan-card ${plan.popular ? "plan-card--popular" : ""}`} delay={index * 0.06} key={plan.name}>
-                {plan.popular && <span className="plan-card__flag"><Sparkles size={13} /> MOST LOVED</span>}
-                <div className="plan-card__top">
-                  <span className="plan-card__duration">{plan.duration.toUpperCase()}</span>
-                  <h3>{plan.name}</h3>
-                  <p>{plan.description}</p>
-                </div>
-                <div className="plan-card__price">
-                  <span className="plan-card__currency">$</span>
-                  <strong>{price}</strong>
-                  <span className="plan-card__per">{paidUpfront ? ` / ${plan.months} mo` : " / month"}</span>
-                </div>
-                {paidUpfront && plan.months > 1 && <span className="plan-card__saving">Save ${total - price} when paid upfront</span>}
-                <ul className="plan-card__features">
-                  {plan.features.map((feature) => <li key={feature}><Check size={15} />{feature}</li>)}
-                </ul>
-                <Button variant={plan.popular ? "lime" : "outline"} onClick={() => onOpen(plan)}>
-                  EXPLORE PLAN <ArrowUpRight size={16} />
-                </Button>
-              </Reveal>
-            );
-          })}
+          {plans.map((plan, index) => (
+            <Reveal className="plan-card" delay={index * 0.06} key={plan.name}>
+              <div className="plan-card__top">
+                <span className="plan-card__duration">{plan.duration.toUpperCase()} PACKAGE</span>
+                <h3>{plan.name}</h3>
+                <p>{plan.description}</p>
+              </div>
+              <div className="plan-card__price plan-card__price--inr">
+                <strong>{formatPrice(plan.price)}</strong>
+                <span className="plan-card__currency">INR</span>
+              </div>
+              <p className="plan-card__terms">Package price · {plan.duration}</p>
+              <Button variant="outline" onClick={() => onOpen(plan)}>
+                ENQUIRE ABOUT THIS PACKAGE <ArrowUpRight size={16} />
+              </Button>
+            </Reveal>
+          ))}
         </div>
         <div className="membership-foot">
-          <span>Every membership begins with a complimentary club orientation.</span>
-          <button className="text-link" onClick={onCompare} type="button">COMPARE ALL BENEFITS <ArrowDown size={15} /></button>
+          <span>Contact the club for package inclusions and membership terms.</span>
+          <button className="text-link" onClick={onCompare} type="button">PERSONAL TRAINING RATES <ArrowDownRight size={15} /></button>
         </div>
-        <div className="comparison" id="comparison">
-          <div className="comparison__heading"><span>THE DETAILS</span><h3>Choose what fits your life.</h3></div>
-          <div className="comparison__scroll">
-            <table>
-              <thead><tr><th>Included</th>{plans.map((plan) => <th key={plan.name}>{plan.name}<small>{plan.duration}</small></th>)}</tr></thead>
-              <tbody>
-                <ComparisonRow label="Gym floor access" values={["Full", "Full", "Full", "Full"]} />
-                <ComparisonRow label="Group classes" values={["Single class", "Unlimited", "Unlimited", "Unlimited"]} />
-                <ComparisonRow label="Personal training" values={["—", "—", "1 session / mo", "4 sessions / mo"]} />
-                <ComparisonRow label="Recovery suite" values={["—", "—", "Included", "Included"]} />
-                <ComparisonRow label="Guest passes" values={["—", "—", "1 / mo", "4 / mo"]} />
-              </tbody>
-            </table>
+        <div className="comparison" id="personal-training-rates">
+          <div className="comparison__heading"><span>PERSONAL TRAINING</span><h3>One-to-one or train together.</h3></div>
+          <div className="pt-rate-grid">
+            {personalTrainingRates.map((rate, index) => (
+              <Reveal className="pt-rate-card" delay={index * 0.08} key={rate.name}>
+                <span className="pt-rate-card__group">{rate.group}</span>
+                <h4>{rate.name}</h4>
+                <strong>{formatPrice(rate.price)} <small>INR</small></strong>
+                <Button
+                  variant="quiet"
+                  size="small"
+                  onClick={() => onOpen({
+                    name: rate.name,
+                    duration: rate.group,
+                    price: rate.price,
+                    description: "Personal training rate provided by SCOOT FITNESS.",
+                  })}
+                >
+                  ENQUIRE <ArrowUpRight size={15} />
+                </Button>
+              </Reveal>
+            ))}
           </div>
-          <p className="demo-note">{demoNote} Prices are sample USD and should be confirmed by the club.</p>
+          <p className="demo-note">Personal training rates are shown as provided; ask the club to confirm billing period and inclusions.</p>
         </div>
       </div>
     </section>
   );
-}
-
-function ComparisonRow({ label, values }: { label: string; values: string[] }) {
-  return <tr><th scope="row">{label}</th>{values.map((value, index) => <td key={`${label}-${index}`}>{value === "Included" || value === "Full" || value === "Unlimited" ? <span className="comparison__included"><Check size={14} />{value}</span> : value}</td>)}</tr>;
 }
 
 function TrainersSection({ onOpen }: { onOpen: (trainer: Trainer) => void }) {
@@ -1031,7 +1012,7 @@ function ContactSection({
               </div>
               <div className="booking-form__row booking-form__row--triple">
                 <label className="field"><span>PROGRAM</span><select value={selection.program} onChange={(event) => setSelection((current) => ({ ...current, program: event.target.value }))}><option value="">Not decided yet</option>{programs.map((program) => <option key={program.name} value={program.name}>{program.name}</option>)}</select></label>
-                <label className="field"><span>MEMBERSHIP</span><select value={selection.plan} onChange={(event) => setSelection((current) => ({ ...current, plan: event.target.value }))}><option value="">Let’s talk options</option>{plans.map((plan) => <option key={plan.name} value={plan.name}>{plan.name}</option>)}</select></label>
+                <label className="field"><span>PACKAGE / PT</span><select value={selection.plan} onChange={(event) => setSelection((current) => ({ ...current, plan: event.target.value }))}><option value="">Let’s talk options</option><optgroup label="Membership packages">{plans.map((plan) => <option key={plan.name} value={plan.name}>{plan.name} · ₹{formatPrice(plan.price)}</option>)}</optgroup><optgroup label="Personal training">{personalTrainingRates.map((rate) => <option key={rate.name} value={rate.name}>{rate.name} · ₹{formatPrice(rate.price)}</option>)}</optgroup></select></label>
                 <label className="field"><span>COACH</span><select value={selection.trainer} onChange={(event) => setSelection((current) => ({ ...current, trainer: event.target.value }))}><option value="">Choose later</option>{trainers.map((trainer) => <option key={trainer.name} value={trainer.name}>{trainer.name}</option>)}</select></label>
               </div>
               <label className="field"><span>WHAT WOULD YOU LIKE TO WORK ON? <small>OPTIONAL</small></span><textarea name="note" rows={3} placeholder="Tell us what matters to you..." /></label>

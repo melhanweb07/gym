@@ -95,47 +95,41 @@ export const programs: Program[] = [
 export type Plan = {
   name: string;
   duration: string;
-  months: number;
-  monthlyPrice: number;
-  features: string[];
+  price: number;
   popular?: boolean;
   description: string;
 };
 
 export const plans: Plan[] = [
   {
-    name: "Foundation",
+    name: "Monthly",
     duration: "1 month",
-    months: 1,
-    monthlyPrice: 69,
-    description: "A focused start, with everything you need to build a routine.",
-    features: ["Full gym floor access", "Locker room & showers", "Fitness orientation"],
+    price: 1800,
+    description: "One-month gym membership package.",
   },
   {
-    name: "Momentum",
+    name: "Quarterly",
     duration: "3 months",
-    months: 3,
-    monthlyPrice: 59,
-    description: "Room to settle in, find your rhythm, and make progress.",
-    features: ["Everything in Foundation", "Unlimited group classes", "Quarterly goal review"],
-    popular: true,
+    price: 4000,
+    description: "Three-month gym membership package.",
   },
   {
-    name: "Elevate",
+    name: "Half Yearly",
     duration: "6 months",
-    months: 6,
-    monthlyPrice: 52,
-    description: "More coaching and more consistency for the long game.",
-    features: ["Everything in Momentum", "1 PT session each month", "Recovery suite access"],
+    price: 7000,
+    description: "Six-month gym membership package.",
   },
   {
-    name: "All Access",
+    name: "Yearly (Annual)",
     duration: "12 months",
-    months: 12,
-    monthlyPrice: 45,
-    description: "The complete club experience, built around your best year yet.",
-    features: ["Everything in Elevate", "4 PT sessions each month", "Guest passes & priority booking"],
+    price: 10000,
+    description: "Annual gym membership package.",
   },
+];
+
+export const personalTrainingRates = [
+  { name: "General one-person PT", group: "1 person", price: 4000 },
+  { name: "Group five-person PT", group: "5 people", price: 2000 },
 ];
 
 export type Trainer = {

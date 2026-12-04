@@ -34,8 +34,8 @@ img { display: block; max-width: 100%; }
 .section { position: relative; padding: 116px 0; overflow: clip; }
 .text-lime { color: var(--lime); }
 .eyebrow, .section-kicker, .section-count, .section-title .section-count, .about-story__number,
-.about-photo__caption, .mission-card__label, .plan-card__duration, .plan-card__flag,
-.plan-card__saving, .tool-card__head, .result-label, .field > span, .health-note,
+.about-photo__caption, .mission-card__label, .plan-card__duration,
+.tool-card__head, .result-label, .field > span, .health-note,
 .gallery-feature__badge, .gallery-feature__content small, .gallery-story__text small,
 .schedule-hours, .schedule__day > span, .schedule__closed, .schedule-row__time small,
 .schedule-row__type, .booking-card__head, .booking-form__submit > span, .contact-details small,
@@ -74,8 +74,8 @@ img { display: block; max-width: 100%; }
 /* Hero and original Three.js perspective-grid component */
 .hero { position: relative; display: flex; min-height: 100svh; align-items: center; justify-content: center; overflow: hidden; padding: 132px 24px 104px; isolation: isolate; background: #080908; }
 .hero__canvas { z-index: -2; pointer-events: none; }
-.hero__canvas--fallback { background: #080908; }
-.hero__shade { position: absolute; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse 58% 57% at 50% 45%, rgba(8, 8, 8, .96) 0%, rgba(8, 8, 8, .82) 48%, rgba(8, 8, 8, .42) 82%, rgba(8, 8, 8, .76) 100%), linear-gradient(180deg, #0808088a 0%, transparent 25%, #08080870 76%, #080808 100%); }
+.hero__canvas--fallback { background: #0b0d0a; }
+.hero__shade { position: absolute; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse 58% 57% at 50% 45%, rgba(8, 8, 8, .88) 0%, rgba(8, 8, 8, .72) 48%, rgba(8, 8, 8, .34) 82%, rgba(8, 8, 8, .68) 100%), linear-gradient(180deg, #08080875 0%, transparent 25%, #08080862 76%, #080808 100%); }
 .hero__content { position: relative; z-index: 2; display: flex; width: min(100%, 1120px); flex-direction: column; align-items: center; text-align: center; }
 .hero__eyebrow { display: inline-flex; align-items: center; gap: 9px; color: #dedede; font-size: 10px; letter-spacing: .2em; }
 .hero h1 { margin: 25px 0 21px; font-family: var(--font-display); font-size: clamp(54px, 10.1vw, 142px); font-weight: 700; letter-spacing: -.085em; line-height: .83; text-wrap: balance; }
@@ -196,25 +196,16 @@ img { display: block; max-width: 100%; }
 
 /* Membership */
 .membership-section { background: #090909; }
-.billing-switch { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #303030; background: #101010; }
-.billing-switch button { min-height: 34px; padding: 0 11px; border: 0; color: #96969a; background: transparent; font-size: 10px; cursor: pointer; }
-.billing-switch button[aria-pressed="true"] { color: #10110e; background: var(--lime); }
-.billing-switch button span { margin-left: 5px; font-size: 8px; font-weight: 800; }
 .plan-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
-.plan-card { position: relative; display: flex; min-height: 420px; flex-direction: column; padding: 24px 21px 20px; border: 1px solid #2a2a2a; background: linear-gradient(145deg, #141414, #0e0e0e); }
-.plan-card--popular { border-color: #b6ff3b8c; background: radial-gradient(ellipse at 50% 0%, #b6ff3b0e, transparent 52%), linear-gradient(145deg, #151711, #0d0e0c); }
-.plan-card__flag { position: absolute; top: -11px; right: 17px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; color: #111; background: var(--lime); font-size: 8px; }
+.plan-card { position: relative; display: flex; min-height: 285px; flex-direction: column; padding: 24px 21px 20px; border: 1px solid #2a2a2a; background: linear-gradient(145deg, #141414, #0e0e0e); }
 .plan-card__duration { color: var(--lime); font-size: 8px; }
 .plan-card h3 { margin: 11px 0 8px; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -.04em; }
-.plan-card__top p { min-height: 50px; margin: 0; color: #929297; font-size: 11px; line-height: 1.55; }
+.plan-card__top p { min-height: 38px; margin: 0; color: #929297; font-size: 11px; line-height: 1.55; }
 .plan-card__price { display: flex; align-items: baseline; gap: 3px; margin: 23px 0 0; }
-.plan-card__currency { font-size: 14px; }
 .plan-card__price strong { font-family: var(--font-display); font-size: 40px; font-weight: 600; letter-spacing: -.06em; }
-.plan-card__per { color: #777; font-size: 10px; }
-.plan-card__saving { min-height: 17px; margin-top: 1px; color: var(--lime); font-size: 8px; letter-spacing: .04em; }
-.plan-card__features { display: grid; gap: 13px; margin: 21px 0 23px; padding: 18px 0 0; border-top: 1px solid #ffffff14; list-style: none; }
-.plan-card__features li { display: flex; align-items: center; gap: 9px; color: #c1c1c3; font-size: 10px; line-height: 1.35; }
-.plan-card__features svg { flex: 0 0 auto; color: var(--lime); }
+.plan-card__price--inr strong { font-size: clamp(29px, 3vw, 37px); letter-spacing: -.045em; }
+.plan-card__price--inr .plan-card__currency { margin-left: 5px; color: var(--lime); font-size: 10px; font-weight: 700; }
+.plan-card__terms { margin: 7px 0 22px; color: #77777c; font-size: 10px; }
 .plan-card > .button { width: 100%; margin-top: auto; }
 .membership-foot { display: flex; justify-content: space-between; gap: 18px; margin-top: 23px; padding-bottom: 62px; border-bottom: 1px solid #262626; color: #85858b; font-size: 11px; }
 .membership-foot .text-link { color: var(--lime); }
@@ -222,15 +213,13 @@ img { display: block; max-width: 100%; }
 .comparison__heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 20px; }
 .comparison__heading > span { color: var(--lime); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
 .comparison__heading h3 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 500; letter-spacing: -.04em; }
-.comparison__scroll { overflow-x: auto; border: 1px solid #2d2d2d; }
-.comparison table { width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; }
-.comparison th, .comparison td { padding: 14px 17px; border-bottom: 1px solid #242424; color: #aaa; font-size: 10px; }
-.comparison thead th { color: #fff; background: #131313; font-size: 11px; }
-.comparison thead th:first-child { width: 24%; color: #87878b; font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
-.comparison thead small { display: block; margin-top: 4px; color: #777; font-size: 8px; font-weight: 400; }
-.comparison tbody th { color: #d1d1d3; font-weight: 500; }
-.comparison tbody tr:last-child th, .comparison tbody tr:last-child td { border-bottom: 0; }
-.comparison__included { display: inline-flex; align-items: center; gap: 5px; color: var(--lime); }
+.pt-rate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.pt-rate-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 11px 20px; padding: 20px 22px; border: 1px solid #2d2d2d; background: linear-gradient(130deg, #151515, #0e0e0e); }
+.pt-rate-card__group { grid-column: 1 / -1; color: var(--lime); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.pt-rate-card h4 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.pt-rate-card > strong { color: #fff; font-family: var(--font-display); font-size: 27px; font-weight: 600; letter-spacing: -.04em; white-space: nowrap; }
+.pt-rate-card > strong small { color: #8c8c91; font-family: "DM Sans", sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .06em; }
+.pt-rate-card > .button { grid-column: 1 / -1; justify-self: start; padding-inline: 0; }
 
 /* Trainers */
 .trainers-section { background: #101010; }
@@ -439,6 +428,7 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 700px) {
   .container { width: min(100% - 38px, 540px); }
+  .site-nav--scrolled { backdrop-filter: none; }
   .section { padding: 78px 0; }
   .section-title { align-items: flex-start; flex-direction: column; gap: 18px; margin-bottom: 27px; }
   .section-title h2 { font-size: clamp(35px, 10vw, 51px); }
@@ -477,15 +467,13 @@ img { display: block; max-width: 100%; }
   .program-card__meta { flex-direction: column; gap: 4px; font-size: 8px; }
   .filter-row { margin-inline: -19px; padding-inline: 19px; }
   .membership-section .section-title { gap: 19px; }
-  .billing-switch { align-self: stretch; }
-  .billing-switch button { flex: 1; }
   .plan-grid { grid-template-columns: 1fr; gap: 15px; }
   .plan-card { min-height: 0; padding: 22px; }
   .plan-card__top p { min-height: 0; }
-  .plan-card__features { gap: 11px; margin: 17px 0 19px; }
   .membership-foot { flex-direction: column; gap: 12px; padding-bottom: 43px; line-height: 1.5; }
   .comparison { padding-top: 38px; }
   .comparison__heading { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .pt-rate-grid { grid-template-columns: 1fr; }
   .trainer-grid { grid-template-columns: 1fr; gap: 26px; }
   .trainer-card__photo { height: 400px; }
   .tools-grid { grid-template-columns: 1fr; gap: 13px; }

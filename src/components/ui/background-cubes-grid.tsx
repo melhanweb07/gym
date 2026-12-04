@@ -610,7 +610,8 @@ function createPerspectiveScene(
     options;
   let width = container.clientWidth;
   let height = container.clientHeight;
-  let pixelRatio = Math.min(window.devicePixelRatio, 1.5);
+  const isMobile = window.matchMedia("(max-width: 700px)").matches;
+  let pixelRatio = isMobile ? 1 : Math.min(window.devicePixelRatio, 1.5);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(backgroundColor);
@@ -632,25 +633,31 @@ function createPerspectiveScene(
   };
   updateCamera(0, 0);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: !isMobile,
+    powerPreference: "low-power",
+  });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.3;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isMobile;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setSize(width, height, false);
   renderer.setPixelRatio(pixelRatio);
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new ShaderPass(VignetteRGBShiftShader));
-  composer.addPass(new OutputPass());
-  composer.setSize(width, height);
-  composer.setPixelRatio(pixelRatio);
+  const composer = isMobile ? null : new EffectComposer(renderer);
+  if (composer) {
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new ShaderPass(VignetteRGBShiftShader));
+    composer.addPass(new OutputPass());
+    composer.setSize(width, height);
+    composer.setPixelRatio(pixelRatio);
+  }
 
   scene.add(new THREE.AmbientLight("#ffffff", 0.35));
   const keyLight = new THREE.DirectionalLight("#ffffff", 3.0);
   keyLight.position.set(-20, 12, -6);
-  keyLight.castShadow = true;
+  keyLight.castShadow = !isMobile;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.radius = 6;
   keyLight.shadow.camera.near = 0.1;
@@ -761,8 +768,8 @@ function createPerspectiveScene(
 
   const mesh = new THREE.InstancedMesh(geometry, material, count);
   mesh.customDepthMaterial = depthMaterial;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  mesh.castShadow = !isMobile;
+  mesh.receiveShadow = !isMobile;
   scene.add(mesh);
 
   const dummy = new THREE.Object3D();
@@ -811,13 +818,13 @@ function createPerspectiveScene(
   const resizeObserver = new ResizeObserver(() => {
     width = container.clientWidth;
     height = container.clientHeight;
-    pixelRatio = Math.min(window.devicePixelRatio, 1.5);
+    pixelRatio = isMobile ? 1 : Math.min(window.devicePixelRatio, 1.5);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     renderer.setPixelRatio(pixelRatio);
-    composer.setSize(width, height);
-    composer.setPixelRatio(pixelRatio);
+    composer?.setSize(width, height);
+    composer?.setPixelRatio(pixelRatio);
   });
   resizeObserver.observe(container);
   window.addEventListener("pointermove", onPointerMove);
@@ -863,7 +870,8 @@ function createPerspectiveScene(
       trailUniforms.uTrailCount.value = live;
     }
 
-    composer.render();
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
     return (
       trail.length > 0 ||
       isPlacingRandomPoints ||
@@ -881,7 +889,7 @@ function createPerspectiveScene(
     rayPlane.geometry.dispose();
     rayPlane.material.dispose();
     trailTexture.dispose();
-    composer.dispose();
+    composer?.dispose();
     renderer.dispose();
   };
 
@@ -909,20 +917,55 @@ function PerspectiveCubes({
   useEffect(() => {
     if (!canvasRef.current || !containerRef.current) return;
     const canvas = canvasRef.current;
+    const container = containerRef.current;
     let dispose: (() => void) | undefined;
-    let frameId = 0;
+    let updateScene: ((delta: number) => boolean) | null = null;
+    let isInView = false;
+    let frameId: number | null = null;
     let lastFrame = performance.now();
+    const frameInterval = window.matchMedia("(max-width: 700px)").matches ? 1000 / 30 : 1000 / 60;
+    const stopAnimation = () => {
+      if (frameId === null) return;
+      cancelAnimationFrame(frameId);
+      frameId = null;
+    };
+    const animate = (now: number) => {
+      frameId = null;
+      if (!isInView || document.hidden || reduceMotion || !updateScene) return;
+      if (now - lastFrame >= frameInterval) {
+        updateScene(Math.min((now - lastFrame) / 1000, 0.1));
+        lastFrame = now;
+      }
+      frameId = requestAnimationFrame(animate);
+    };
+    const startAnimation = () => {
+      if (frameId !== null || !isInView || document.hidden || reduceMotion || !updateScene) return;
+      lastFrame = performance.now();
+      frameId = requestAnimationFrame(animate);
+    };
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      isInView = entry.isIntersecting;
+      if (isInView) startAnimation();
+      else stopAnimation();
+    }, { threshold: 0 });
+    const onDocumentVisibilityChange = () => {
+      if (document.hidden) stopAnimation();
+      else startAnimation();
+    };
+    visibilityObserver.observe(container);
+    document.addEventListener("visibilitychange", onDocumentVisibilityChange);
     const onContextLost = (event: Event) => {
       event.preventDefault();
-      cancelAnimationFrame(frameId);
+      stopAnimation();
       canvas.removeEventListener("webglcontextlost", onContextLost);
       dispose?.();
       dispose = undefined;
+      updateScene = null;
       setAvailable(false);
     };
     canvas.addEventListener("webglcontextlost", onContextLost);
     try {
-      const scene = createPerspectiveScene(canvas, containerRef.current, {
+      const scene = createPerspectiveScene(canvas, container, {
         gridSize,
         gap,
         baseColor,
@@ -934,27 +977,22 @@ function PerspectiveCubes({
         idleRipples: idle,
       });
       dispose = scene.dispose;
+      updateScene = scene.update;
       scene.update(0);
-
-      if (!reduceMotion) {
-        const frameInterval = window.matchMedia("(max-width: 700px)").matches ? 1000 / 30 : 1000 / 60;
-        const animate = (now: number) => {
-          if (now - lastFrame >= frameInterval) {
-            scene.update(Math.min((now - lastFrame) / 1000, 0.1));
-            lastFrame = now;
-          }
-          frameId = requestAnimationFrame(animate);
-        };
-        frameId = requestAnimationFrame(animate);
-      }
+      startAnimation();
     } catch (error) {
+      visibilityObserver.disconnect();
+      document.removeEventListener("visibilitychange", onDocumentVisibilityChange);
       console.warn("The 3D background is unavailable; showing the static hero fallback.", error);
       setAvailable(false);
     }
 
     return () => {
-      cancelAnimationFrame(frameId);
+      stopAnimation();
+      visibilityObserver.disconnect();
+      document.removeEventListener("visibilitychange", onDocumentVisibilityChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
+      updateScene = null;
       dispose?.();
     };
   }, [gridSize, gap, baseColor, waveColor, backgroundColor, glow, amplitude, tilt, idle, reduceMotion]);

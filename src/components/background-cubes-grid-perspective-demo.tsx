@@ -33,11 +33,11 @@ export default function BackgroundCubesGridPerspectiveDemo() {
           variant="perspective"
           className="hero__canvas"
           gridSize={isMobile ? 24 : 38}
-          baseColor="#191b19"
-          waveColor="#759d34"
-          backgroundColor="#080908"
-          glow={0.12}
-          amplitude={0.22}
+          baseColor="#343a31"
+          waveColor="#B6FF3B"
+          backgroundColor="#0b0d0a"
+          glow={0.3}
+          amplitude={0.28}
           idleRipples={isMobile}
         />
       </Suspense>
